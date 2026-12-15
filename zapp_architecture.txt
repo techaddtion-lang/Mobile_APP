@@ -1,0 +1,259 @@
+1. for create react_netive --> npx.cmd create-expo-app@latest
+
+2. install expo on your mobile 
+
+3. run the command in terminal -->  npx.cmd expo start   
+
+4. for styles  install ( nativewind.dev ) --> install all package and setup 
+
+
+# LATTER ON WE IGNOR IT MODIFIY THE app/_layout.jsx code
+
+app/_layout.jsx
+
+import {Slot} from "expo-router"
+import "../global.css
+
+export default function RootLayout(){
+  return <Slot />
+}
+
+# LATTER ON WE IGNOR IT MODIFIY THE app/_layout.jsx code #
+
+
+
+# LATTER ON WE IGNOR IT MODIFIY THE app/index.jsx code 
+ -> app/index--> call (root)\(tabs)  ---> (tast home profile, search button)
+ 
+app/index.jsx
+import { Redirect } from "expo-router";
+
+export default function Index() {
+  return <Redirect href="/(root)/(tabs)" />
+}
+
+for tast home profile, search button 
+
+# LATTER ON WE IGNOR IT MODIFIY THE index.jsx code #
+
+
+
+
+5. then create (root)\(tabs)\_layout
+
+import { NativeTabs } from "expo-router/native-tabs";
+
+export default function TabsLayout() {
+  
+  return (
+    <NativeTabs>
+
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
+        
+      <NativeTabs.Trigger name="search">
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
+
+      <NativeTabs.Trigger name="saved">
+        <NativeTabs.Trigger.Icon sf="heart.fill" md="favorite" />
+        <NativeTabs.Trigger.Label>Saved</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Icon sf="person.fill" md="person" />
+        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+   
+
+    </NativeTabs>
+  );
+}
+
+the (root)\(tabs)\_layout call all the other pages
+like: --> index.jsx , profile.jsx etc..
+
+
+
+6. GOINT TO cleark sign in AND give a name (application name) and allow (email, etc..) then select Expo 
+then install -->npm install @cleark/expo expo-secure-store --legacy-peer-deps
+
+then copy the cleark given code on app/_layout :
+
+app/_layout
+
+import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useColorScheme } from "react-native";
+import { ClerkProvider } from '@clerk/expo'
+import { tokenCache } from '@clerk/expo/token-cache'
+import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import "../../global.css";
+
+const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!
+
+if (!publishableKey) {
+  throw new Error('Add your Clerk Publishable Key to the .env file')
+}
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const colorScheme = useColorScheme();
+
+  return (
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      <AnimatedSplashOverlay />
+        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <Slot />
+    </ClerkProvider>
+    </ThemeProvider>
+  );
+}
+
+ 
+
+then we get an  api key ---> create a .env file paste it 
+.env -->   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_dGlkeS1vY2Vsb3QtNOC5jbGVyadW50cy5kZXYk
+
+
+
+
+
+
+app/index 
+7. befor acess home , profile, search page etc 
+  --> first we authention handle 
+  --> we  create app/index.jsx --> it can call (auth)/_layout --> sign-up/sign-in
+
+ 1. app/index.jsx
+
+import { useAuth } from "@clerk/expo";
+import { Redirect } from "expo-router";
+
+export default function Index() {
+  const { isSignedIn, isLoaded } = useAuth()
+  if (!isLoaded) {
+    return null
+  }
+  if (isSignedIn) {
+    return <Redirect href="/(root)/(tabs)" />
+  }
+  return <Redirect href="/sign-up" />
+
+}
+
+ 2.it can call (auth)/_layout 
+import { useAuth } from "@clerk/expo";
+import { Redirect, Stack } from "expo-router";
+
+export default function Index() {
+  const { isSignedIn, isLoaded } = useAuth()
+  if (!isLoaded) {
+    return null
+  }
+    if (isSignedIn) {
+    return <Redirect href= {"/"} />
+    }
+    return <Stack screenOptions={{ headerShown: false }}  />
+
+
+}
+
+ 3. create sign-In/sign-Up page 
+
+
+
+
+ 
+
+
+
+#8
+for supperbae:
+npm install @supabase/supabase-js
+
+then install: npm.cmd install @react-native-async-storage/async-storage --legacy-peer-deps --> for local 
+
+after work in supabase : create database name run and test it 
+add 3-party authention: cleark api --> go to cleark copy api key and paste in supperbae
+
+go to supabase see authention then go to Sign In / Providers then Third-party Auth paste it her
+
+we create  3 new table connect each other foger key (users , properties , saved_properties)
+and create for image storage table name: property-images  
+
+
+#9
+create a new folder name(lib/supabase.ts)--> for 
+ -> database connection handle cleark connection and token creation
+
+
+
+# 10
+install --> npm.cmd i zustand --legacy-per-deps
+store/userStore.ts
+-> this is for Admin login authention handling
+
+
+#11 
+create new folder hooks/useUserSync.ts --> for if user not login create new one
+create new folder hooks/useSupabase.ts --> saved supabase data 
+
+
+ 
+#new we show the properties in home page or index page
+fast we run the sql command in properties
+
+insert into properties (
+  title, description, price, type, bedrooms, bathrooms,
+  area_sqft, address, city, latitude, longitude, images, is_featured
+) values
+
+-- Featured Properties
+(
+  'Modern Luxury Villa',
+  'A stunning modern villa with open floor plan, floor-to-ceiling windows, and a private pool. Perfect for families looking for premium living.',
+  12500000,
+  'villa',
+  4, 3, 3200,
+  '14 Palm Grove Lane',
+  'Mumbai',
+  19.1136, 72.8697,
+  ARRAY[
+    'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=800',
+    'https://images.unsplash.com/photo-1613977257592-4871e5fcd7c4?w=800',
+    'https://images.unsplash.com/photo-1560448204-603b3fc33ddc?w=800'
+  ],
+  true
+),
+
+then create type/index.ts
+export interface Property {
+    id: string;
+    title: string;
+    description: string;
+    price: number;
+    type: string;
+    bedrooms: number;
+    bathrooms: number;
+    area_sqft: number;
+    address: string;
+    city: string;
+    latitude: number;
+    longitude: number;
+    images: string[];
+    is_featured: boolean;
+    is_sold: boolean;
+    created_at: string;
+}
+
+# then go to app/(root)/(table)/index.tsx
+update code and featch the data froom supabase
+
+
