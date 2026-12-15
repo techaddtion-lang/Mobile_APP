@@ -119,7 +119,7 @@ export default function RootLayout() {
  
 
 then we get an  api key ---> create a .env file paste it 
-.env -->   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_dGlkeS1vY2Vsb3QtNOC5jbGVyadW50cy5kZXYk
+.env -->   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_dGl add full 
 
 
 
