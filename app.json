@@ -37,7 +37,8 @@
       ],
       "@clerk/expo",
       "expo-secure-store",
-      "expo-image"
+      "expo-image",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

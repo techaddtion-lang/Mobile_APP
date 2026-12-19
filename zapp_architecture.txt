@@ -256,4 +256,17 @@ export interface Property {
 # then go to app/(root)/(table)/index.tsx
 update code and featch the data froom supabase
 
+import FeaturedCard from "@/components/FeaturedCard"; --> we used ai
+import PropertyCard from "@/components/PropertyCard"; ---> we used ai
+import { supabase } from "../../../../lib/supabase";
 
+in app/(root)/(table)/index.tsx
+featch all image data from database
+
+# create a new file store/filterStore
+create for filter
+
+#for search button app/root/table/search.jsx
+--> we create new components/FilterModal.tsx --> for filterOut basae on price, name etc.
+
+#for see a paticulr properties  -> we create 
