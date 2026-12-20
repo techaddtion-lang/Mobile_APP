@@ -1,0 +1,326 @@
+YAPP / MY-APP ARCHITECTURE AND STEP-BY-STEP SETUP
+================================================
+
+This guide describes the current Expo application in this repository. It
+updates the older zapp_architecture.txt notes to match the folders and code
+that are present now.
+
+
+1. PROJECT NAME AND FOLDER
+-------------------------
+
+Current project folder:
+  E:\expo\my-app
+
+Current npm package name:
+  my-app
+
+Current Expo app name and slug:
+  my-app
+
+Open PowerShell or Command Prompt and enter the project folder:
+
+  cd E:\expo\my-app
+
+If you are starting from a fresh checkout, clone the repository into a folder
+named my-app under E:\expo, then run the commands below from that folder.
+
+Do not run create-expo-app inside this existing project. It is already an Expo
+application. If you copy or rename the folder, update this path in your
+commands; changing the Windows folder name does not automatically change the
+Expo app name or npm package name.
+
+
+2. INSTALLATION REQUIREMENTS
+----------------------------
+
+Install Node.js and npm, then install this repository's dependencies from the
+project root:
+
+  npm.cmd install
+
+The package-lock.json file is the dependency lockfile. Keep it with
+package.json so other developers can install the same dependency tree.
+
+This project uses Expo SDK 58. When adding an Expo or React Native native
+module, install the SDK-compatible version with:
+
+  npx.cmd expo install <package-name>
+
+Do not manually choose an arbitrary native-module version. After changing
+dependencies, check SDK compatibility with:
+
+  npx.cmd expo install --check
+
+If PowerShell blocks npm.ps1 or npx.ps1 scripts, use npm.cmd and npx.cmd as
+shown above.
+
+
+3. ENVIRONMENT VARIABLES AND SERVICE SETUP
+------------------------------------------
+
+Create a local .env file in E:\expo\my-app (the same folder as package.json).
+Set these variable names with values from your own Clerk and Supabase projects:
+
+  EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=<Clerk publishable key>
+  EXPO_PUBLIC_SUPABASE_URL=<Supabase project URL>
+  EXPO_PUBLIC_SUPABASE_KEY=<Supabase publishable or anon key>
+
+Do not put real credentials in this document or commit them to source
+control. These EXPO_PUBLIC_ values are included in the app bundle, so only use
+public client keys here. Never use a Supabase service-role key in the mobile
+application. Make sure .env is ignored by Git before adding credentials.
+
+Clerk setup:
+  1. Create a Clerk application.
+  2. Enable the email/password sign-in method used by the app.
+  3. Copy the Clerk publishable key into EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY.
+  4. Configure Supabase to accept Clerk authentication tokens as a third-party
+     authentication provider.
+
+Supabase setup:
+  1. Create a Supabase project.
+  2. Copy its project URL and public client key into the two Supabase variables.
+  3. Configure the database tables, relationships, and Row Level Security
+     policies described in Step 7.
+  4. Create the property-images Storage bucket described in Step 8.
+
+Restart Expo after changing .env so the new values are loaded.
+
+
+4. START THE APP
+----------------
+
+Start the Expo development server from E:\expo\my-app:
+
+  npx.cmd expo start
+
+Open the app using Expo Go or a configured emulator. Some native modules and
+native configuration changes require a development build rather than Expo Go.
+
+Other package scripts:
+
+  npm.cmd run android
+  npm.cmd run ios
+  npm.cmd run web
+
+The iOS simulator requires macOS. On Windows, use an Android emulator or a
+physical device for native testing.
+
+
+5. TOP-LEVEL FOLDER STRUCTURE
+-----------------------------
+
+my-app/
+  .env                         Local service keys; do not commit
+  assets/                      App icons, splash art, and images
+  app.json                     Expo app identity and native plugin settings
+  package.json                 Dependencies and npm scripts
+  package-lock.json            Locked npm dependency versions
+  global.css                   Global NativeWind/Tailwind styles
+  tailwind.config.js           Tailwind configuration
+  tsconfig.json                TypeScript and @/ source alias configuration
+  hooks/
+    useSupabase.ts             Clerk-authenticated Supabase client hook
+    useUserSync.ts              Sync Clerk user/admin record to Supabase
+  lib/
+    supabase.ts                 Supabase client creation
+  store/
+    filterStore.ts              Search and filter state (Zustand)
+    userStore.ts                In-memory admin UI state (Zustand)
+  type/
+    index.ts                    Property TypeScript interface
+  src/
+    app/                        Expo Router route files
+    components/                 Shared UI components
+    hooks/
+      useSavedProperty.ts       Save/unsave property behavior
+
+Important: there are two hooks folders. Authentication and user-sync hooks
+currently live in the repository-root hooks/ folder. The saved-property hook
+lives under src/hooks/.
+
+This project uses Expo Continuous Native Generation. The ios/ and android/
+folders are generated when needed; do not create or edit them by hand.
+
+
+6. ROUTING AND AUTHENTICATION FLOW
+----------------------------------
+
+Expo Router creates routes from files inside src/app. Parenthesized folder
+names are route groups and do not appear in the URL.
+
+Application startup:
+  1. src/app/_layout.tsx is the root layout.
+  2. It loads global styles, the color-scheme theme, ClerkProvider, and Clerk's
+     secure token cache.
+  3. src/app/index.tsx waits for Clerk authentication to load.
+  4. Signed-in users are redirected to /(root)/(tabs).
+  5. Signed-out users are redirected to /sign-up.
+
+Authentication routes:
+  src/app/(auth)/_layout.tsx
+  src/app/(auth)/sign-in.tsx
+  src/app/(auth)/sign-up.tsx
+
+The auth group provides the sign-in and sign-up screens without showing its
+group name in the route URL. The forms use Clerk; sign-up also verifies the
+email code.
+
+Main navigation:
+  src/app/(root)/(tabs)/_layout.tsx
+
+The tabs layout selects React Navigation tabs on Android and Expo Router
+NativeTabs for all other platform values in the current code. It also starts
+useUserSync(). The Add Property tab is shown only when the user record reports
+is_admin as true. Confirm NativeTabs support before using the web target.
+
+Route files (group names in parentheses are hidden from public URLs):
+  src/app/(root)/(tabs)/index.tsx       Home
+  src/app/(root)/(tabs)/search.tsx      Property search and filters
+  src/app/(root)/(tabs)/saved.tsx       Saved properties
+  src/app/(root)/(tabs)/profile.tsx     Profile and sign-out
+  src/app/(root)/(tabs)/create.tsx      Admin property creation
+  src/app/(root)/property/[id].tsx      Property details
+
+
+7. SUPABASE DATABASE TABLES
+---------------------------
+
+The app expects the following tables and fields. Keep database column names in
+sync with the queries in the source files. lib/supabase.ts exports a public
+client for public property reads and a client factory. hooks/useSupabase.ts
+creates a client that supplies the Clerk token for authenticated operations.
+
+users:
+  clerk_id, email, first_name, last_name, avatar_url, is_admin
+
+useUserSync() looks up a row by clerk_id. If no row exists, it inserts the
+Clerk user's profile fields and reads is_admin. This flag controls the
+admin-only create tab in the UI.
+
+properties:
+  id, title, description, price, type, bedrooms, bathrooms, area_sqft,
+  address, city, latitude, longitude, images, is_featured, is_sold,
+  created_at
+
+The images field contains public Storage URLs. Home screens query featured
+and recommended properties. Search applies title/city, type, bedroom, and
+price filters. The detail screen loads one property by id.
+
+saved_properties:
+  id, property_id, user_clerk_id
+
+property_id must relate to properties.id. The app reads, inserts, and deletes
+saved rows using the current Clerk user id in user_clerk_id. The saved screen
+also reads the related properties row.
+
+Configure Supabase Row Level Security and policies for the operations each
+screen needs. Hiding an admin tab in the client is only a UI convenience; it
+does not replace authorization policies on the database.
+
+Relevant source files:
+  hooks/useUserSync.ts
+  hooks/useSupabase.ts
+  src/hooks/useSavedProperty.ts
+  src/app/(root)/(tabs)/index.tsx
+  src/app/(root)/(tabs)/search.tsx
+  src/app/(root)/(tabs)/saved.tsx
+  src/app/(root)/property/[id].tsx
+
+
+8. SUPABASE STORAGE FOR PROPERTY IMAGES
+---------------------------------------
+
+Create a Supabase Storage bucket named:
+  property-images
+
+The admin create screen uses expo-image-picker to select up to six images,
+uploads them to this bucket, obtains public URLs, and saves those URLs in
+properties.images. Configure bucket access and Storage policies intentionally:
+the app requests public URLs for display, while upload access should be limited
+to authorized users.
+
+The screen also uses expo-location to request foreground location permission
+and fill latitude and longitude for a property listing.
+
+Main source file:
+  src/app/(root)/(tabs)/create.tsx
+
+
+9. SCREEN-BY-SCREEN DATA FLOW
+-----------------------------
+
+Home:
+  src/app/(root)/(tabs)/index.tsx
+  Fetches featured and recommended properties from Supabase. FeaturedCard and
+  PropertyCard open the property detail route. The home search control opens
+  Search; its filter control can open the filter modal immediately.
+
+Search:
+  src/app/(root)/(tabs)/search.tsx
+  Reads/writes filter criteria in store/filterStore.ts, queries Supabase, and
+  displays PropertyCard results. FilterModal edits property type, bedrooms,
+  and minimum/maximum price.
+
+Property details:
+  src/app/(root)/property/[id].tsx
+  Fetches one property by route id, shows its images and details, and uses
+  useSavedProperty() for saving. Admin actions can mark a listing sold or
+  delete it. The contact action opens WhatsApp.
+
+Saved:
+  src/app/(root)/(tabs)/saved.tsx
+  Loads the current user's saved_properties rows and related properties.
+  PropertyCard can remove a saved property.
+
+Profile:
+  src/app/(root)/(tabs)/profile.tsx
+  Displays Clerk profile information, uses expo-image-picker to update the
+  Clerk profile image, opens the support email action, and signs the user out.
+
+Create property:
+  src/app/(root)/(tabs)/create.tsx
+  Admin-only form that uploads images, optionally detects location, validates
+  listing fields, and inserts a row into properties.
+
+
+10. SHARED COMPONENTS AND STATE
+-------------------------------
+
+Shared UI:
+  src/components/FeaturedCard.tsx   Horizontal featured listing card
+  src/components/PropertyCard.tsx   Listing card and optional save action
+  src/components/FilterModal.tsx    Search filter controls
+
+State:
+  store/filterStore.ts stores search/filter values in Zustand so the Search
+  screen and FilterModal can share them.
+
+  store/userStore.ts stores is_admin for conditional navigation. The source
+  of truth for the admin role is the users table; the Zustand value is
+  in-memory UI state.
+
+Styling:
+  global.css, tailwind.config.js, and NativeWind provide utility-class styles.
+  Keep route screens in src/app and reusable components/hooks outside route
+  files.
+
+
+11. VALIDATION COMMANDS
+-----------------------
+
+Run these commands from E:\expo\my-app:
+
+  npx.cmd expo install --check
+  npm.cmd run lint -- --no-cache
+  npx.cmd tsc --noEmit
+  npx.cmd expo start
+
+When diagnosing app configuration, also run:
+
+  npx.cmd expo-doctor
+
+The current app.json points icon and ios.icon at assets/images/kribb.png,
+which is 1101x599. Expo expects square app-icon images. Choose a suitable
+square brand asset and update those paths before building.

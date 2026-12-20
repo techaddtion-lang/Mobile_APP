@@ -270,3 +270,7 @@ create for filter
 --> we create new components/FilterModal.tsx --> for filterOut basae on price, name etc.
 
 #for see a paticulr properties  -> we create 
+
+
+
+
